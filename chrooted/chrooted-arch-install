@@ -104,35 +104,37 @@ fi
 sed -i "s/#Color/Color/" /etc/pacman.conf
 sed -i "s/#\[multilib\]/\[multilib\]\nInclude = \/etc\/pacman.d\/mirrorlist/" /etc/pacman.conf
 
-# base
-# mkinitcpio only includes the microcode of the current cpu
-packages="amd-ucode intel-ucode bash-completion fuse2 htop libdbusmenu-glib man-db man-pages ncdu nvtop p7zip pacman-contrib pyenv ranger reflector rsync screen texinfo tmux unrar unzip vim wget zip"
+packages=(
+    # base
+    # mkinitcpio only includes the microcode of the current cpu
+    amd-ucode intel-ucode bash-completion fuse2 htop libdbusmenu-glib man-db man-pages
+    ncdu nvtop 7zip pacman-contrib pyenv ranger reflector rsync tmux unrar unzip vim wget zip
 
-# networking
-packages="${packages} ethtool iw iwd networkmanager openssh nmap nss-mdns wireguard-tools wireless-regdb"
+    # dev
+    base-devel cmake git
 
-# audio
-packages="${packages} pipewire lib32-pipewire pipewire-audio pipewire-alsa pipewire-pulse pipewire-jack lib32-pipewire-jack wireplumber"
+    # network
+    ethtool iwd networkmanager nmap nss-mdns openssh wireguard-tools wireless-regdb
 
-# fonts
-packages="${packages} noto-fonts noto-fonts-cjk noto-fonts-emoji"
+    # audio
+    pipewire-alsa pipewire-pulse pipewire-jack lib32-pipewire-jack wireplumber sof-firmware
 
-# other apps
-packages="${packages} firefox keepassxc mpv qbittorrent"
+    # graphics, only the driver of the current gpu is used
+    vulkan-intel vulkan-radeon
 
-# printers
-packages="${packages} cups system-config-printer"
+    # fonts
+    noto-fonts noto-fonts-cjk noto-fonts-emoji
 
-# dev
-packages="${packages} base-devel git cmake"
+    # other apps
+    firefox keepassxc mpv qbittorrent
 
-# KDE apps
-packages="${packages} ark bluedevil breeze breeze-gtk dolphin drkonqi gwenview kcalc kde-gtk-config kdeplasma-addons kfind kinfocenter konsole kpipewire kscreen kscreenlocker kwallet-pam kwalletmanager kwin kwrite plasma-desktop plasma-nm plasma-pa polkit-kde-agent print-manager plasma-login-manager spectacle systemsettings xdg-desktop-portal-kde"
+    # printers
+    cups system-config-printer
 
-# Strange qt dependencies
-packages="${packages} qt5-wayland qt6-wayland"
-
-pacman -Syu --needed --noconfirm $packages
+    # KDE
+    plasma-meta ark dolphin gwenview kate kcalc kfind konsole kwalletmanager
+)
+pacman -Syu --needed --noconfirm "${packages[@]}"
 
 # Set avahi conf
 sed -i 's/hosts:.*/hosts: mymachines mdns_minimal [NOTFOUND=return] resolve [!UNAVAIL=return] files myhostname dns/' /etc/nsswitch.conf
