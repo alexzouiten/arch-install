@@ -47,11 +47,17 @@ if grep -q "Setup Mode:.*Enabled" <<< "$(sbctl status)" && [ -e /dev/tpm0 ]; the
 fi
 
 # Configure mkinitcpio
-sed -i "s/^HOOK.*$/HOOKS=(base systemd autodetect microcode modconf kms keyboard keymap sd-vconsole block sd-encrypt lvm2 filesystems fsck)/" /etc/mkinitcpio.conf
+sed -i "s/^HOOK.*$/HOOKS=(base systemd autodetect microcode modconf kms keyboard keymap sd-vconsole block sd-encrypt filesystems fsck)/" /etc/mkinitcpio.conf
 
 # Set kernel command line
 LUKS_PART_UUID=$(blkid -s UUID -o value "$LUKS_PART_PATH")
-echo "rd.luks.name=$LUKS_PART_UUID=$LUKS_DEVICE_NAME root=$ROOT_PATH rootflags=rw,nodev,noatime" > /etc/kernel/cmdline
+CMDLINE="rd.luks.name=$LUKS_PART_UUID=$LUKS_DEVICE_NAME root=$ROOT_PATH rootflags=rw,nodev,noatime"
+if [ "$USE_TPM" = true ]; then
+    # Unlocking a disk changes PCR 15, so the TPM only releases the key if no disk was unlocked before
+    # tpm2-device=auto is needed because setting options disables the automatic TPM unlocking
+    CMDLINE="$CMDLINE rd.luks.options=tpm2-device=auto,tpm2-measure-pcr=yes"
+fi
+echo "$CMDLINE" > /etc/kernel/cmdline
 
 # Install systemd-boot's efi boot manager
 bootctl install
