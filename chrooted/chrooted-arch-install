@@ -95,7 +95,7 @@ if [ "$USE_TPM" = true ]; then
 
     # Secure boot has to be enabled for TPM enrollement to work
     # So we tell cron to run a script doing that on first boot
-    echo "@reboot /arch-install/firstboot $LUKS_PART_PATH $USERNAME" | crontab -
+    echo "@reboot /arch-install/firstboot /dev/disk/by-uuid/$LUKS_PART_UUID $USERNAME" | crontab -
     systemctl enable cronie.service
 fi
 
