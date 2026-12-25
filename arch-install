@@ -3,6 +3,10 @@
 set -eou pipefail
 . chrooted/lib
 
+# The installed system uses the french layout, including for the disk password prompt
+# Use it here too so that the password typed below is the same as the one typed at boot
+loadkeys fr || echo "WARNING : Could not load the french keyboard layout"
+
 echo "WARNING : This script does not care about your data.
 New partitions will be created and the existing data will be permanently lost.
 Press ctrl+c right now if this is not ok.
@@ -75,10 +79,10 @@ ROOT_PATH=/dev/$LVM_GROUP_NAME/root
 
 echo "Wait while encryption is enabled..."
 
-# These two passphrases will be removed after first boot when enrolling TPM
-echo -n "passphrase" | cryptsetup luksFormat $LUKS_PART_PATH -
-echo -n "passphrase" | cryptsetup luksAddKey $LUKS_PART_PATH chrooted/luks-key.txt -d -
-cryptsetup open $LUKS_PART_PATH $LUKS_DEVICE_NAME -d chrooted/luks-key.txt
+# The user's password unlocks the disk
+# If a TPM is used, it will be removed after first boot when enrolling the TPM
+printf '%s' "$PASSWORD" | cryptsetup luksFormat "$LUKS_PART_PATH" -
+printf '%s' "$PASSWORD" | cryptsetup open "$LUKS_PART_PATH" "$LUKS_DEVICE_NAME" -d -
 
 # Setup LVM layer
 pvcreate /dev/mapper/$LUKS_DEVICE_NAME

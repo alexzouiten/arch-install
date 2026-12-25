@@ -40,6 +40,12 @@ printf '%s\n' "$PASSWORD" | passwd "$USERNAME" -s
 echo "%wheel ALL=(ALL:ALL) ALL" > /etc/sudoers.d/wheel
 chmod 440 /etc/sudoers.d/wheel
 
+# Check that secure boot is in setup mode and that a TPM is available
+USE_TPM=false
+if grep -q "Setup Mode:.*Enabled" <<< "$(sbctl status)" && [ -e /dev/tpm0 ]; then
+    USE_TPM=true
+fi
+
 # Configure mkinitcpio
 sed -i "s/^HOOK.*$/HOOKS=(base systemd autodetect microcode modconf kms keyboard keymap sd-vconsole block sd-encrypt lvm2 filesystems fsck)/" /etc/mkinitcpio.conf
 
@@ -57,10 +63,7 @@ mkinitcpio -P
 ### From this point the computer should boot and be usable
 
 
-# Check that secure boot is in setup mode and that a TPM is available
-set +e
-sbctl status | grep -q "Setup Mode:.*Enabled"
-if [ $? -eq 0 ] && [ -e /dev/tpm0 ]; then
+if [ "$USE_TPM" = true ]; then
     # Create secure boot keys
     sbctl create-keys
 
@@ -80,16 +83,15 @@ if [ $? -eq 0 ] && [ -e /dev/tpm0 ]; then
     sbctl sign -s /efi/EFI/systemd/systemd-bootx64.efi
     sbctl sign -s /efi/EFI/Linux/arch-linux.efi
 
+    # Add a temporary random key, used and then removed by the firstboot script
+    (umask 077 && head -c 64 /dev/urandom > /arch-install/luks-key)
+    printf '%s' "$PASSWORD" | cryptsetup luksAddKey "$LUKS_PART_PATH" /arch-install/luks-key -d -
+
     # Secure boot has to be enabled for TPM enrollement to work
     # So we tell cron to run a script doing that on first boot
     echo "@reboot /arch-install/firstboot $LUKS_PART_PATH $USERNAME" | crontab -
-else
-    # If we don't setup secure boot and TPM, just run the cleanup script
-    echo "@reboot /arch-install/cleanup" | crontab -
-    echo "Secure boot is not is setup mode, or there is no TPM in the system.
-Skipping secure boot and TPM setup."
+    systemctl enable cronie.service
 fi
-set -e
 
 # pacman config
 sed -i "s/#Color/Color/" /etc/pacman.conf
@@ -135,10 +137,20 @@ sed -i 's/hosts:.*/hosts: mymachines mdns_minimal [NOTFOUND=return] resolve [!UN
 EFI_PART_UUID=$(blkid -s UUID -o value "$EFI_PART_PATH")
 sed -i "s,%EFI_PART_UUID%,$EFI_PART_UUID," /etc/systemd/system/efi.mount
 
-systemctl enable avahi-daemon.service bluetooth.service cronie.service cups.socket efi.mount fstrim.timer NetworkManager.service reflector.timer systemd-timesyncd.service
+systemctl enable avahi-daemon.service bluetooth.service cups.socket efi.mount fstrim.timer NetworkManager.service reflector.timer sddm.service systemd-timesyncd.service
 
-echo "On first OS boot, an encryption key will be generated and stored in the TPM.
+if [ "$USE_TPM" = true ]; then
+    echo "On first OS boot, enter your password to decrypt the disk.
+An encryption key will then be generated and stored in the TPM, and the disk will be automatically decrypted afterwards.
+This requires secure boot to be enabled. If it is not, enable it in the firmware settings : this is retried on each boot.
 A recovery key will also be generated and saved to /home/$USERNAME/luks-recovery-key.txt.
-Make sure to save it somewhere safe.
-The passphrase that must be entered on first boot is \"passphrase\".
-This dummy passphrase will be wiped after first boot, and the disk will be automatically decrypted afterwards."
+Make sure to save it outside of this computer : your password will no longer decrypt the disk."
+else
+    # Nothing left to do on first boot
+    pacman -Rs --noconfirm cronie
+    cd /
+    rm -r /arch-install
+    echo "WARNING : Secure boot is not in setup mode, or there is no TPM in the system.
+Secure boot and TPM setup were skipped.
+Your password must be entered on each boot to decrypt the disk."
+fi

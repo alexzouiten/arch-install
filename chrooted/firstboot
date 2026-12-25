@@ -2,19 +2,17 @@
 
 set -eou pipefail
 
-set +e
-sbctl status | grep -q "Secure Boot:.*Enabled"
-if [ $? -ne 0 ] || [ ! -e /dev/tpm0 ]; then
+# Do nothing until secure boot is enabled, cron will run this again on next boot
+if ! grep -q "Secure Boot:.*Enabled" <<< "$(sbctl status)" || [ ! -e /dev/tpm0 ]; then
     exit 1
 fi
-set -e
 
 DEVICE=$1
 USERNAME=$2
 RECOVERY_KEY_PATH=/home/$USERNAME/luks-recovery-key.txt
 
-systemd-cryptenroll "$DEVICE" --unlock-key-file=/arch-install/luks-key.txt --recovery-key > "$RECOVERY_KEY_PATH"
-systemd-cryptenroll "$DEVICE" --unlock-key-file=/arch-install/luks-key.txt --wipe-slot=password --tpm2-device=auto --tpm2-pcrs=7+15:sha256=0000000000000000000000000000000000000000000000000000000000000000
+systemd-cryptenroll "$DEVICE" --unlock-key-file=/arch-install/luks-key --recovery-key > "$RECOVERY_KEY_PATH"
+systemd-cryptenroll "$DEVICE" --unlock-key-file=/arch-install/luks-key --wipe-slot=password --tpm2-device=auto --tpm2-pcrs=7+15:sha256=0000000000000000000000000000000000000000000000000000000000000000
 
 chown $USERNAME:$USERNAME $RECOVERY_KEY_PATH
 chmod 600 $RECOVERY_KEY_PATH
@@ -23,6 +21,3 @@ rm -r /arch-install
 crontab -r
 systemctl disable --now cronie.service
 pacman -Rs --noconfirm cronie
-
-systemctl enable sddm.service
-reboot
