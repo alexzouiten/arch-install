@@ -55,45 +55,12 @@ echo "$CMDLINE" > /etc/kernel/cmdline
 # Install systemd-boot's efi boot manager
 bootctl install
 
-# Generate initramfs now because we need the efi files to sign them with sbctl
+# Generate the bootable efi file, installing the packages below may not do it
 mkinitcpio -P
 
 
 ### From this point the computer should boot and be usable
 
-
-if [ "$USE_TPM" = true ]; then
-    # Create secure boot keys
-    sbctl create-keys
-
-    # Enroll secure boot keys
-    set +e
-    sbctl enroll-keys -m -f
-    ENROLL_RES=$?
-    set -e
-    # If including firmware certificates (-f) fails,
-    # try without
-    if [ "$ENROLL_RES" -ne 0 ]; then
-        sbctl enroll-keys -m
-    fi
-
-    # Sign .efi boot files
-    sbctl sign -s /efi/EFI/BOOT/BOOTX64.EFI
-    sbctl sign -s /efi/EFI/systemd/systemd-bootx64.efi
-    sbctl sign -s /efi/EFI/Linux/arch-linux.efi
-
-    # systemd-boot-update.service installs new versions of systemd-boot from this signed copy
-    # The pacman hook of sbctl signs it again on each upgrade
-    sbctl sign -s -o /usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed /usr/lib/systemd/boot/efi/systemd-bootx64.efi
-
-    # Add a temporary random key, used and then removed by the firstboot script
-    (umask 077 && head -c 64 /dev/urandom > /arch-install/luks-key)
-    printf '%s' "$PASSWORD" | cryptsetup luksAddKey "$LUKS_PART_PATH" /arch-install/luks-key -d -
-
-    # Secure boot has to be enabled for TPM enrollement to work
-    # So this service does it on first boot
-    systemctl enable /arch-install/enroll-tpm.service
-fi
 
 # pacman config
 sed -i "s/#Color/Color/" /etc/pacman.conf
@@ -141,6 +108,39 @@ echo "UUID=$EFI_PART_UUID /efi vfat umask=0077,x-systemd.automount 0 0" >> /etc/
 systemctl enable avahi-daemon.service bluetooth.service cups.socket fstrim.timer NetworkManager.service plasmalogin.service reflector.timer systemd-boot-update.service systemd-timesyncd.service
 
 if [ "$USE_TPM" = true ]; then
+    # Create secure boot keys
+    sbctl create-keys
+
+    # Sign .efi boot files
+    sbctl sign -s /efi/EFI/BOOT/BOOTX64.EFI
+    sbctl sign -s /efi/EFI/systemd/systemd-bootx64.efi
+    sbctl sign -s /efi/EFI/Linux/arch-linux.efi
+
+    # systemd-boot-update.service installs new versions of systemd-boot from this signed copy
+    # The pacman hook of sbctl signs it again on each upgrade
+    sbctl sign -s -o /usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed /usr/lib/systemd/boot/efi/systemd-bootx64.efi
+
+    # Add a temporary random key, used and then removed by the firstboot script
+    (umask 077 && head -c 64 /dev/urandom > /arch-install/luks-key)
+    printf '%s' "$PASSWORD" | cryptsetup luksAddKey "$LUKS_PART_PATH" /arch-install/luks-key -d -
+
+    # Secure boot has to be enabled for TPM enrollement to work
+    # So this service does it on first boot
+    systemctl enable /arch-install/enroll-tpm.service
+
+    # Enroll secure boot keys
+    # Done last because a failed install could not be retried afterwards :
+    # the keys are lost with the disk, and the firmware is no longer in setup mode
+    set +e
+    sbctl enroll-keys -m -f
+    ENROLL_RES=$?
+    set -e
+    # If including firmware certificates (-f) fails,
+    # try without
+    if [ "$ENROLL_RES" -ne 0 ]; then
+        sbctl enroll-keys -m
+    fi
+
     echo "On first OS boot, enter your password to decrypt the disk.
 An encryption key will then be generated and stored in the TPM, and the disk will be automatically decrypted afterwards.
 This requires secure boot to be enabled. If it is not, enable it in the firmware settings : this is retried on each boot.
