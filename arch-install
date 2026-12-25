@@ -36,11 +36,17 @@ while ! [[ "$HOSTNAME" =~ ^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.
 done
 
 echo "Username ?"
-read USERNAME
-# Regex from https://unix.stackexchange.com/a/507591
-while ! [[ "$USERNAME" =~ ^([A-Za-z][A-Za-z0-9._-]*)$ ]]; do
-    echo "Invalid username, must start with a letter and contain only letters, digits, dots, dashes and underscores"
-    read USERNAME
+while true; do
+    read -r USERNAME
+    # Regex from https://unix.stackexchange.com/a/507591
+    if ! [[ "$USERNAME" =~ ^([A-Za-z][A-Za-z0-9._-]*)$ ]]; then
+        echo "Invalid username, must start with a letter and contain only letters, digits, dots, dashes and underscores"
+    # useradd also creates a group with the same name
+    elif getent passwd "$USERNAME" > /dev/null || getent group "$USERNAME" > /dev/null; then
+        echo "$USERNAME is already used by the system, choose another one"
+    else
+        break
+    fi
 done
 
 while true; do
