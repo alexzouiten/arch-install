@@ -62,31 +62,13 @@ if [ "$CONFIRM" != "yes" ]; then
     exit 1
 fi
 
-# Simulates manual inputs to fdisk
-# The sed command strips the comment
-# Blank lines use the default option
-# Taken from https://superuser.com/a/984637
-# Here we setup partitions as per
+# Create an EFI partition and a root partition using the rest of the disk, as per
 # https://wiki.archlinux.org/title/Dm-crypt/Encrypting_an_entire_system#LUKS_on_a_partition_with_TPM2_and_Secure_Boot
-sed -e 's/\s*\([\+0-9a-zA-Z]*\).*/\1/' << EOF | fdisk "$DISK"
-    g # new GPT partition table
-    n # new partition
-    # default - partition number #1
-    # default - first sector
-    +1G # efi partition size
-    t # change partition type
-    1 # select "EFI system" partition type
-    n # new partition
-    # default - partition number #2
-    # default - first sector
-    # default - last sector
-    t # change partition type
-    # default - partition number #2
-    23 # select "Linux root (x86-64)" partition type
-    p # print the in-memory partition table
-    w # commit the partition table
-    q # quit
-EOF
+# Traces of previous filesystems are wiped
+printf 'label: gpt\nsize=1GiB, type=uefi\ntype="Linux root (x86-64)"\n' \
+    | sfdisk --wipe always --wipe-partitions always "$DISK"
+# Wait for the partitions to appear in /dev
+udevadm settle
 
 EFI_PART_PATH=$(get_partition_path "$DISK" 1)
 LUKS_PART_PATH=$(get_partition_path "$DISK" 2)
