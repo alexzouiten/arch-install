@@ -46,10 +46,6 @@ if grep -q "Setup Mode:.*Enabled" <<< "$(sbctl status)" && [ -e /dev/tpm0 ]; the
     USE_TPM=true
 fi
 
-# Configure mkinitcpio
-# keyboard is before autodetect to include the drivers of keyboards that are not plugged in now
-sed -i "s/^HOOK.*$/HOOKS=(base systemd keyboard autodetect microcode modconf kms sd-vconsole block sd-encrypt filesystems fsck)/" /etc/mkinitcpio.conf
-
 # Set kernel command line
 LUKS_PART_UUID=$(blkid -s UUID -o value "$LUKS_PART_PATH")
 CMDLINE="rd.luks.name=$LUKS_PART_UUID=$LUKS_DEVICE_NAME root=$ROOT_PATH rootflags=rw,nodev,noatime"
@@ -107,10 +103,6 @@ fi
 # pacman config
 sed -i "s/#Color/Color/" /etc/pacman.conf
 sed -i "s/#\[multilib\]/\[multilib\]\nInclude = \/etc\/pacman.d\/mirrorlist/" /etc/pacman.conf
-
-# Use all available cores for aur packages compilation
-sed -i 's/#MAKEFLAGS="-j2"/MAKEFLAGS="-j'$(nproc)'"/' /etc/makepkg.conf
-sed -i 's/purge debug lto/purge !debug lto/' /etc/makepkg.conf
 
 # base
 packages="$(get_cpu_brand)-ucode bash-completion fuse2 htop libdbusmenu-glib man-db man-pages ncdu nvtop p7zip pacman-contrib pyenv ranger reflector rsync screen texinfo tmux unrar unzip vim wget zip"
