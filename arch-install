@@ -10,6 +10,28 @@ if ! [ -d /sys/firmware/efi ]; then
     exit 1
 fi
 
+# Secure boot and the TPM are only set up if secure boot is in setup mode and a TPM 2.0 is available
+USE_TPM=false
+if ! efi_flag_is_set SetupMode && efi_flag_is_set SecureBoot; then
+    echo "Secure boot is enabled but not in setup mode, the installed system would not boot.
+Enable setup mode or disable secure boot in the firmware settings, then try again."
+    exit 1
+# Older TPMs do not have tpmrm0
+elif ! [ -e /dev/tpmrm0 ]; then
+    echo "WARNING : No TPM 2.0 was found.
+Secure boot and TPM setup will be skipped, and the disk password will be needed on each boot.
+Keep secure boot disabled, or the installed system will not boot."
+elif ! efi_flag_is_set SetupMode; then
+    echo "WARNING : Secure boot is not in setup mode.
+Secure boot and TPM setup will be skipped, and the disk password will be needed on each boot.
+To use them, press ctrl+c now and enable setup mode in the firmware settings.
+Otherwise keep secure boot disabled, or the installed system will not boot."
+else
+    USE_TPM=true
+    echo "Secure boot is in setup mode and a TPM 2.0 was found, both will be set up."
+fi
+echo
+
 # The installed system uses the french layout, including for the disk password prompt
 # Use it here too so that the password typed below is the same as the one typed at boot
 loadkeys fr || echo "WARNING : Could not load the french keyboard layout"
@@ -120,7 +142,8 @@ printf '%s\n' "$PASSWORD" | arch-chroot /mnt /arch-install/chrooted-arch-install
     "$LUKS_PART_PATH" \
     "$LUKS_DEVICE_NAME" \
     "$ROOT_PATH" \
-    "$EFI_PART_PATH"
+    "$EFI_PART_PATH" \
+    "$USE_TPM"
 
 echo "
 Recovery key of the disk :

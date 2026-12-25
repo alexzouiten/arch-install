@@ -16,3 +16,11 @@ function get_partition_path
     echo "$PART"
     return 0
 }
+
+# Read a firmware variable such as SetupMode or SecureBoot, sbctl is not available on the arch iso
+# The first 4 bytes are attributes, the value comes after
+function efi_flag_is_set
+{
+    EFI_VAR=/sys/firmware/efi/efivars/$1-8be4df61-93ca-11d2-aa0d-00e098032b8c
+    [ -e "$EFI_VAR" ] && [ "$(od -An -tu1 "$EFI_VAR" | awk '{ print $5 }')" = 1 ]
+}

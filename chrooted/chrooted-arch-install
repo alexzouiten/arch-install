@@ -10,6 +10,7 @@ LUKS_PART_PATH=$3
 LUKS_DEVICE_NAME=$4
 ROOT_PATH=$5
 EFI_PART_PATH=$6
+USE_TPM=$7
 IFS= read -r PASSWORD
 
 cp -r etc /
@@ -39,12 +40,6 @@ printf '%s\n' "$PASSWORD" | passwd "$USERNAME" -s
 # Not named after the user because sudo ignores files with a dot in their name
 echo "%wheel ALL=(ALL:ALL) ALL" > /etc/sudoers.d/wheel
 chmod 440 /etc/sudoers.d/wheel
-
-# Check that secure boot is in setup mode and that a TPM 2.0 is available (older ones do not have tpmrm0)
-USE_TPM=false
-if grep -q "Setup Mode:.*Enabled" <<< "$(sbctl status)" && [ -e /dev/tpmrm0 ]; then
-    USE_TPM=true
-fi
 
 # Set kernel command line
 LUKS_PART_UUID=$(blkid -s UUID -o value "$LUKS_PART_PATH")
@@ -154,7 +149,7 @@ else
     # Nothing left to do on first boot
     cd /
     rm -r /arch-install
-    echo "WARNING : Secure boot is not in setup mode, or there is no TPM in the system.
-Secure boot and TPM setup were skipped.
+    echo "WARNING : Secure boot and TPM setup were skipped.
+Keep secure boot disabled, or the system will not boot.
 Your password or the recovery key must be entered on each boot to decrypt the disk."
 fi
