@@ -98,7 +98,8 @@ echo "Wait while encryption is enabled..."
 # The user's password unlocks the disk
 # If a TPM is used, it will be removed after first boot when enrolling the TPM
 printf '%s' "$PASSWORD" | cryptsetup luksFormat "$LUKS_PART_PATH" -
-printf '%s' "$PASSWORD" | cryptsetup open "$LUKS_PART_PATH" "$LUKS_DEVICE_NAME" -d -
+# Allow TRIM, --persistent saves this in the LUKS header so that it also applies on each boot
+printf '%s' "$PASSWORD" | cryptsetup open --allow-discards --persistent "$LUKS_PART_PATH" "$LUKS_DEVICE_NAME" -d -
 
 # Create and mount filesystems
 mkfs.ext4 "$ROOT_PATH"
