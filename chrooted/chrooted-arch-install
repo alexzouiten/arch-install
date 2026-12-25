@@ -97,7 +97,7 @@ if [ "$USE_TPM" = true ]; then
 
     # Secure boot has to be enabled for TPM enrollement to work
     # So we tell cron to run a script doing that on first boot
-    echo "@reboot /arch-install/firstboot /dev/disk/by-uuid/$LUKS_PART_UUID $USERNAME" | crontab -
+    echo "@reboot /arch-install/firstboot /dev/disk/by-uuid/$LUKS_PART_UUID" | crontab -
     systemctl enable cronie.service
 fi
 
@@ -148,8 +148,7 @@ if [ "$USE_TPM" = true ]; then
     echo "On first OS boot, enter your password to decrypt the disk.
 An encryption key will then be generated and stored in the TPM, and the disk will be automatically decrypted afterwards.
 This requires secure boot to be enabled. If it is not, enable it in the firmware settings : this is retried on each boot.
-A recovery key will also be generated and saved to /home/$USERNAME/luks-recovery-key.txt.
-Make sure to save it outside of this computer : your password will no longer decrypt the disk."
+Your password will then no longer decrypt the disk, only the TPM and the recovery key will."
 else
     # Nothing left to do on first boot
     pacman -Rs --noconfirm cronie
@@ -157,5 +156,5 @@ else
     rm -r /arch-install
     echo "WARNING : Secure boot is not in setup mode, or there is no TPM in the system.
 Secure boot and TPM setup were skipped.
-Your password must be entered on each boot to decrypt the disk."
+Your password or the recovery key must be entered on each boot to decrypt the disk."
 fi

@@ -80,6 +80,12 @@ echo "Wait while encryption is enabled..."
 # The user's password unlocks the disk
 # If a TPM is used, it will be removed after first boot when enrolling the TPM
 printf '%s' "$PASSWORD" | cryptsetup luksFormat "$LUKS_PART_PATH" -
+# The recovery key also unlocks it, for example if the TPM refuses to or if the password is forgotten
+# It is only displayed at the end of the install and never saved
+if ! RECOVERY_KEY=$(printf '%s' "$PASSWORD" | systemd-cryptenroll "$LUKS_PART_PATH" --unlock-key-file=/dev/stdin --recovery-key 2> /dev/null); then
+    echo "Could not create the recovery key"
+    exit 1
+fi
 # Allow TRIM, --persistent saves this in the LUKS header so that it also applies on each boot
 printf '%s' "$PASSWORD" | cryptsetup open --allow-discards --persistent "$LUKS_PART_PATH" "$LUKS_DEVICE_NAME" -d -
 
@@ -103,5 +109,15 @@ printf '%s\n' "$PASSWORD" | arch-chroot /mnt /arch-install/chrooted-arch-install
     "$LUKS_DEVICE_NAME" \
     "$ROOT_PATH" \
     "$EFI_PART_PATH"
+
+echo "
+Recovery key of the disk :
+
+    $RECOVERY_KEY
+
+Save it outside of this computer, it will not be displayed again."
+while [ "${CONFIRM_SAVED:-}" != "saved" ]; do
+    read -r -p "Type saved to continue : " CONFIRM_SAVED
+done
 
 echo "Done ! You can reboot and use the system now."
