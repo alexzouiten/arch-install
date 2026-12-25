@@ -34,7 +34,11 @@ passwd --lock root
 # See groups here https://wiki.archlinux.org/title/Users_and_groups#User_groups
 useradd -m "$USERNAME" --groups adm,log,rfkill,sys,wheel
 printf '%s\n' "$PASSWORD" | passwd "$USERNAME" -s
-echo "$USERNAME ALL=(ALL:ALL) ALL" > "/etc/sudoers.d/$USERNAME"
+
+# Allow the wheel group to use sudo
+# Not named after the user because sudo ignores files with a dot in their name
+echo "%wheel ALL=(ALL:ALL) ALL" > /etc/sudoers.d/wheel
+chmod 440 /etc/sudoers.d/wheel
 
 # Configure mkinitcpio
 sed -i "s/^HOOK.*$/HOOKS=(base systemd autodetect microcode modconf kms keyboard keymap sd-vconsole block sd-encrypt lvm2 filesystems fsck)/" /etc/mkinitcpio.conf
