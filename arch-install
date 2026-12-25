@@ -83,10 +83,13 @@ echo "Wait while encryption is enabled..."
 printf '%s' "$PASSWORD" | cryptsetup luksFormat "$LUKS_PART_PATH" -
 # The recovery key also unlocks it, for example if the TPM refuses to or if the password is forgotten
 # It is only displayed at the end of the install and never saved
-if ! RECOVERY_KEY=$(printf '%s' "$PASSWORD" | systemd-cryptenroll "$LUKS_PART_PATH" --unlock-key-file=/dev/stdin --recovery-key 2> /dev/null); then
-    echo "Could not create the recovery key"
+CRYPTENROLL_LOG=$(mktemp)
+if ! RECOVERY_KEY=$(printf '%s' "$PASSWORD" | systemd-cryptenroll "$LUKS_PART_PATH" --unlock-key-file=/dev/stdin --recovery-key 2> "$CRYPTENROLL_LOG"); then
+    echo "Could not create the recovery key :"
+    cat "$CRYPTENROLL_LOG"
     exit 1
 fi
+rm "$CRYPTENROLL_LOG"
 # Allow TRIM, --persistent saves this in the LUKS header so that it also applies on each boot
 printf '%s' "$PASSWORD" | cryptsetup open --allow-discards --persistent "$LUKS_PART_PATH" "$LUKS_DEVICE_NAME" -d -
 
