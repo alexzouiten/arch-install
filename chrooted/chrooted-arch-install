@@ -48,7 +48,8 @@ fi
 
 # Set kernel command line
 LUKS_PART_UUID=$(blkid -s UUID -o value "$LUKS_PART_PATH")
-CMDLINE="rd.luks.name=$LUKS_PART_UUID=$LUKS_DEVICE_NAME root=$ROOT_PATH rootflags=rw,nodev,noatime"
+# systemd.gpt_auto=0 because systemd would otherwise use any swap partition added to the disk, even unencrypted
+CMDLINE="rd.luks.name=$LUKS_PART_UUID=$LUKS_DEVICE_NAME root=$ROOT_PATH rootflags=rw,nodev,noatime systemd.gpt_auto=0"
 if [ "$USE_TPM" = true ]; then
     # Unlocking a disk changes PCR 15, so the TPM only releases the key if no disk was unlocked before
     # tpm2-device=auto is needed because setting options disables the automatic TPM unlocking
@@ -137,11 +138,11 @@ pacman -Syu --needed --noconfirm $packages
 # Set avahi conf
 sed -i 's/hosts:.*/hosts: mymachines mdns_minimal [NOTFOUND=return] resolve [!UNAVAIL=return] files myhostname dns/' /etc/nsswitch.conf
 
-# Set efi partition automounting conf
+# Mount the efi partition when it is accessed
 EFI_PART_UUID=$(blkid -s UUID -o value "$EFI_PART_PATH")
-sed -i "s,%EFI_PART_UUID%,$EFI_PART_UUID," /etc/systemd/system/efi.mount
+echo "UUID=$EFI_PART_UUID /efi vfat umask=0077,x-systemd.automount 0 0" >> /etc/fstab
 
-systemctl enable avahi-daemon.service bluetooth.service cups.socket efi.mount fstrim.timer NetworkManager.service reflector.timer sddm.service systemd-boot-update.service systemd-timesyncd.service
+systemctl enable avahi-daemon.service bluetooth.service cups.socket fstrim.timer NetworkManager.service reflector.timer sddm.service systemd-boot-update.service systemd-timesyncd.service
 
 if [ "$USE_TPM" = true ]; then
     echo "On first OS boot, enter your password to decrypt the disk.
