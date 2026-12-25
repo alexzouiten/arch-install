@@ -104,6 +104,24 @@ LUKS_PART_PATH=$(get_partition_path "$DISK" 2)
 LUKS_DEVICE_NAME=root
 ROOT_PATH=/dev/mapper/$LUKS_DEVICE_NAME
 
+# Release the disk if the install fails or is interrupted, so that the script can be run again
+function cleanup
+{
+    # Keep going if one step fails
+    set +e
+    echo "The install did not finish, releasing the disk..."
+    # pacstrap can leave a gpg-agent running, which keeps /mnt busy
+    gpgconf --homedir /mnt/etc/pacman.d/gnupg --kill gpg-agent
+    if mountpoint -q /mnt; then
+        umount -R /mnt
+    fi
+    if [ -e "$ROOT_PATH" ]; then
+        cryptsetup close "$LUKS_DEVICE_NAME" \
+            || echo "Could not release the disk, reboot before trying again"
+    fi
+}
+trap cleanup EXIT
+
 echo "Wait while encryption is enabled..."
 
 # The user's password unlocks the disk
@@ -144,6 +162,9 @@ printf '%s\n' "$PASSWORD" | arch-chroot /mnt /arch-install/chrooted-arch-install
     "$ROOT_PATH" \
     "$EFI_PART_PATH" \
     "$USE_TPM"
+
+# The install is finished, leave it mounted
+trap - EXIT
 
 echo "
 Recovery key of the disk :
