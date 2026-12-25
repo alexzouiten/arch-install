@@ -1,22 +1,5 @@
 #!/bin/bash
 
-function get_cpu_brand
-{
-    lscpu | grep -qe "Model name:.*AMD"
-    if [ $? -eq 0 ]; then
-        echo "amd"
-        return 0
-    fi
-
-    lscpu | grep -qe "Model name:.*Intel"
-    if [ $? -eq 0 ]; then
-        echo "intel"
-        return 0
-    fi
-
-    return 1
-}
-
 # Partitions are block devices too, so the type has to be checked
 function is_disk
 {
