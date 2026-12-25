@@ -10,6 +10,7 @@ function get_partition_path
 {
     PART=$(blkid | grep -e "$1.*$2:" | cut -d ":" -f 1)
     if [ -z "$PART" ]; then
+        echo "Could not find partition $2 of $1" >&2
         return 1
     fi
     echo "$PART"
