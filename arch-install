@@ -110,6 +110,8 @@ function cleanup
     # Keep going if one step fails
     set +e
     echo "The install did not finish, releasing the disk..."
+    # With arch-chroot -S, ctrl+c does not stop the second script
+    systemctl stop 'arch-chroot-*_mnt.service'
     # pacstrap can leave a gpg-agent running, which keeps /mnt busy
     gpgconf --homedir /mnt/etc/pacman.d/gnupg --kill gpg-agent
     if mountpoint -q /mnt; then
@@ -154,7 +156,9 @@ pacstrap -K /mnt base linux linux-firmware sbctl sudo
 cp -r chrooted /mnt/arch-install
 chmod 700 /mnt/arch-install
 # The password goes through stdin so that it is not visible in the process list
-printf '%s\n' "$PASSWORD" | arch-chroot /mnt /arch-install/chrooted-arch-install \
+# -S because bootctl cannot create the firmware boot entry otherwise
+# https://github.com/systemd/systemd/issues/39002
+printf '%s\n' "$PASSWORD" | arch-chroot -S /mnt /arch-install/chrooted-arch-install \
     "$HOSTNAME" \
     "$USERNAME" \
     "$LUKS_PART_PATH" \
