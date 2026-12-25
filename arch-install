@@ -90,10 +90,12 @@ fi
 printf '%s' "$PASSWORD" | cryptsetup open --allow-discards --persistent "$LUKS_PART_PATH" "$LUKS_DEVICE_NAME" -d -
 
 # Create and mount filesystems
+# The types are given because mount asks udev for them, which may not know the new filesystems yet
+# https://github.com/util-linux/util-linux/issues/4527
 mkfs.ext4 "$ROOT_PATH"
-mount "$ROOT_PATH" /mnt
+mount -t ext4 "$ROOT_PATH" /mnt
 mkfs.fat -F 32 "$EFI_PART_PATH"
-mount --mkdir=0700 -o uid=0,gid=0,fmask=0077,dmask=0077 "$EFI_PART_PATH" /mnt/efi
+mount --mkdir=0700 -t vfat -o uid=0,gid=0,fmask=0077,dmask=0077 "$EFI_PART_PATH" /mnt/efi
 
 # Install system base
 pacstrap -K /mnt base linux linux-firmware sbctl sudo
