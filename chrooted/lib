@@ -17,6 +17,12 @@ function get_cpu_brand
     return 1
 }
 
+# Partitions are block devices too, so the type has to be checked
+function is_disk
+{
+    [ -b "$1" ] && [ "$(lsblk -dno TYPE "$1")" = "disk" ]
+}
+
 function get_partition_path
 {
     PART=$(blkid | grep -e "$1.*$2:" | cut -d ":" -f 1)

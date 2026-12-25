@@ -3,6 +3,12 @@
 set -eou pipefail
 . chrooted/lib
 
+# systemd-boot needs UEFI
+if ! [ -d /sys/firmware/efi ]; then
+    echo "This system is not booted in UEFI mode"
+    exit 1
+fi
+
 # The installed system uses the french layout, including for the disk password prompt
 # Use it here too so that the password typed below is the same as the one typed at boot
 loadkeys fr || echo "WARNING : Could not load the french keyboard layout"
@@ -11,11 +17,14 @@ echo "WARNING : This script does not care about your data.
 New partitions will be created and the existing data will be permanently lost.
 Press ctrl+c right now if this is not ok.
 Which disk to install on ?"
-read DISK
-while ! [ -e "$DISK" ]; do
-    echo "$DISK does not exist"
-    read DISK
+lsblk -o NAME,SIZE,TYPE,MODEL,MOUNTPOINTS
+read -r DISK
+while ! is_disk "$DISK"; do
+    echo "$DISK is not a disk, enter a path like /dev/sda or /dev/nvme0n1"
+    read -r DISK
 done
+# Resolve links such as /dev/disk/by-id/... because get_partition_path needs the real name
+DISK=$(realpath "$DISK")
 
 echo "Hostname ?"
 read HOSTNAME
@@ -44,6 +53,14 @@ while true; do
         break
     fi
 done
+
+# Last chance to stop before the disk is wiped
+lsblk -o NAME,SIZE,TYPE,MODEL,MOUNTPOINTS "$DISK"
+read -r -p "Everything on $DISK will be lost. Type yes to continue : " CONFIRM
+if [ "$CONFIRM" != "yes" ]; then
+    echo "Aborted, nothing was changed"
+    exit 1
+fi
 
 # Simulates manual inputs to fdisk
 # The sed command strips the comment
