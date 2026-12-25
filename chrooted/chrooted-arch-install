@@ -131,14 +131,15 @@ if [ "$USE_TPM" = true ]; then
     # Enroll secure boot keys
     # Done last because a failed install could not be retried afterwards :
     # the keys are lost with the disk, and the firmware is no longer in setup mode
+    # -i because some firmware keeps the old db and KEK keys in setup mode, and linux makes them immutable
     set +e
-    sbctl enroll-keys -m -f
+    sbctl enroll-keys -m -f -i
     ENROLL_RES=$?
     set -e
     # If including firmware certificates (-f) fails,
     # try without
     if [ "$ENROLL_RES" -ne 0 ]; then
-        sbctl enroll-keys -m
+        sbctl enroll-keys -m -i
     fi
 
     echo "On first OS boot, enter your password to decrypt the disk.
