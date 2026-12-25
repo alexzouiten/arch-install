@@ -1,0 +1,3 @@
+# Turn on num lock on the login screen and in new sessions
+[Keyboard]
+NumLock=0

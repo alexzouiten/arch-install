@@ -127,7 +127,7 @@ packages="${packages} cups system-config-printer"
 packages="${packages} base-devel git cmake"
 
 # KDE apps
-packages="${packages} ark bluedevil breeze breeze-gtk dolphin drkonqi gwenview kcalc kde-gtk-config kdeplasma-addons kfind kinfocenter konsole kpipewire kscreen kscreenlocker kwallet-pam kwalletmanager kwin kwrite plasma-desktop plasma-nm plasma-pa polkit-kde-agent print-manager sddm-kcm spectacle systemsettings xdg-desktop-portal-kde"
+packages="${packages} ark bluedevil breeze breeze-gtk dolphin drkonqi gwenview kcalc kde-gtk-config kdeplasma-addons kfind kinfocenter konsole kpipewire kscreen kscreenlocker kwallet-pam kwalletmanager kwin kwrite plasma-desktop plasma-nm plasma-pa polkit-kde-agent print-manager plasma-login-manager spectacle systemsettings xdg-desktop-portal-kde"
 
 # Strange qt dependencies
 packages="${packages} qt5-wayland qt6-wayland"
@@ -141,7 +141,7 @@ sed -i 's/hosts:.*/hosts: mymachines mdns_minimal [NOTFOUND=return] resolve [!UN
 EFI_PART_UUID=$(blkid -s UUID -o value "$EFI_PART_PATH")
 echo "UUID=$EFI_PART_UUID /efi vfat umask=0077,x-systemd.automount 0 0" >> /etc/fstab
 
-systemctl enable avahi-daemon.service bluetooth.service cups.socket fstrim.timer NetworkManager.service reflector.timer sddm.service systemd-boot-update.service systemd-timesyncd.service
+systemctl enable avahi-daemon.service bluetooth.service cups.socket fstrim.timer NetworkManager.service plasmalogin.service reflector.timer systemd-boot-update.service systemd-timesyncd.service
 
 if [ "$USE_TPM" = true ]; then
     echo "On first OS boot, enter your password to decrypt the disk.
