@@ -1,0 +1,15 @@
+# Enabled from /arch-install, which the firstboot script removes once the TPM is enrolled
+
+[Unit]
+Description=Unlock the disk with the TPM instead of the password
+# Skipped until secure boot is enabled, and tried again on next boot
+ConditionSecurity=uefi-secureboot
+ConditionSecurity=tpm2
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/arch-install/firstboot
+
+[Install]
+WantedBy=graphical.target

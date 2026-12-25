@@ -40,9 +40,9 @@ printf '%s\n' "$PASSWORD" | passwd "$USERNAME" -s
 echo "%wheel ALL=(ALL:ALL) ALL" > /etc/sudoers.d/wheel
 chmod 440 /etc/sudoers.d/wheel
 
-# Check that secure boot is in setup mode and that a TPM is available
+# Check that secure boot is in setup mode and that a TPM 2.0 is available (older ones do not have tpmrm0)
 USE_TPM=false
-if grep -q "Setup Mode:.*Enabled" <<< "$(sbctl status)" && [ -e /dev/tpm0 ]; then
+if grep -q "Setup Mode:.*Enabled" <<< "$(sbctl status)" && [ -e /dev/tpmrm0 ]; then
     USE_TPM=true
 fi
 
@@ -96,9 +96,8 @@ if [ "$USE_TPM" = true ]; then
     printf '%s' "$PASSWORD" | cryptsetup luksAddKey "$LUKS_PART_PATH" /arch-install/luks-key -d -
 
     # Secure boot has to be enabled for TPM enrollement to work
-    # So we tell cron to run a script doing that on first boot
-    echo "@reboot /arch-install/firstboot /dev/disk/by-uuid/$LUKS_PART_UUID" | crontab -
-    systemctl enable cronie.service
+    # So this service does it on first boot
+    systemctl enable /arch-install/enroll-tpm.service
 fi
 
 # pacman config
@@ -151,7 +150,6 @@ This requires secure boot to be enabled. If it is not, enable it in the firmware
 Your password will then no longer decrypt the disk, only the TPM and the recovery key will."
 else
     # Nothing left to do on first boot
-    pacman -Rs --noconfirm cronie
     cd /
     rm -r /arch-install
     echo "WARNING : Secure boot is not in setup mode, or there is no TPM in the system.

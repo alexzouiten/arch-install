@@ -96,7 +96,7 @@ mkfs.fat -F 32 "$EFI_PART_PATH"
 mount --mkdir=0700 -o uid=0,gid=0,fmask=0077,dmask=0077 "$EFI_PART_PATH" /mnt/efi
 
 # Install system base
-pacstrap -K /mnt base linux linux-firmware cronie sbctl sudo
+pacstrap -K /mnt base linux linux-firmware sbctl sudo
 
 # Run second script in chroot
 cp -r chrooted /mnt/arch-install

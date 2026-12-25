@@ -1,17 +1,13 @@
 #!/bin/bash
 
+# Run by enroll-tpm.service
+
 set -eou pipefail
 
-# Do nothing until secure boot is enabled, cron will run this again on next boot
-if ! grep -q "Secure Boot:.*Enabled" <<< "$(sbctl status)" || [ ! -e /dev/tpm0 ]; then
-    exit 1
-fi
-
-DEVICE=$1
+# Partition behind the unlocked root
+DEVICE=$(cryptsetup status root | awk '$1 == "device:" { print $2 }')
 
 systemd-cryptenroll "$DEVICE" --unlock-key-file=/arch-install/luks-key --wipe-slot=password --tpm2-device=auto --tpm2-pcrs=7+15:sha256=0000000000000000000000000000000000000000000000000000000000000000
 
+systemctl disable enroll-tpm.service
 rm -r /arch-install
-crontab -r
-systemctl disable --now cronie.service
-pacman -Rs --noconfirm cronie
