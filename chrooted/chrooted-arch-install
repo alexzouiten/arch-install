@@ -69,26 +69,23 @@ sed -i "s/#\[multilib\]/\[multilib\]\nInclude = \/etc\/pacman.d\/mirrorlist/" /e
 packages=(
     # base
     # mkinitcpio only includes the microcode of the current cpu
-    amd-ucode intel-ucode bash-completion fuse2 htop libdbusmenu-glib man-db man-pages
-    ncdu nvtop 7zip pacman-contrib pyenv ranger reflector rsync tmux unrar unzip vim wget zip
+    amd-ucode intel-ucode bash-completion htop man-db man-pages
+    ncdu nvtop 7zip pacman-contrib ranger tmux unrar unzip vim zip
 
     # dev
-    base-devel cmake git
+    base-devel git
 
     # network
-    ethtool iwd networkmanager nmap nss-mdns openssh wireguard-tools wireless-regdb
+    ethtool iwd networkmanager openssh wireguard-tools wireless-regdb
 
     # audio
     pipewire-alsa pipewire-pulse pipewire-jack lib32-pipewire-jack wireplumber sof-firmware
-
-    # graphics, only the driver of the current gpu is used
-    vulkan-intel vulkan-radeon
 
     # fonts
     noto-fonts noto-fonts-cjk noto-fonts-emoji
 
     # other apps
-    firefox keepassxc mpv qbittorrent
+    firefox mpv qbittorrent
 
     # printers
     cups system-config-printer
@@ -98,14 +95,11 @@ packages=(
 )
 pacman -Syu --needed --noconfirm "${packages[@]}"
 
-# Set avahi conf
-sed -i 's/hosts:.*/hosts: mymachines mdns_minimal [NOTFOUND=return] resolve [!UNAVAIL=return] files myhostname dns/' /etc/nsswitch.conf
-
 # Mount the efi partition when it is accessed
 EFI_PART_UUID=$(blkid -s UUID -o value "$EFI_PART_PATH")
 echo "UUID=$EFI_PART_UUID /efi vfat umask=0077,x-systemd.automount 0 0" >> /etc/fstab
 
-systemctl enable avahi-daemon.service bluetooth.service cups.socket fstrim.timer NetworkManager.service plasmalogin.service reflector.timer systemd-boot-update.service systemd-timesyncd.service
+systemctl enable bluetooth.service cups.socket fstrim.timer NetworkManager.service plasmalogin.service systemd-boot-update.service systemd-timesyncd.service
 
 if [ "$USE_TPM" = true ]; then
     # Create secure boot keys
