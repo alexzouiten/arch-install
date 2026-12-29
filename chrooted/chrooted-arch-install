@@ -76,7 +76,7 @@ packages=(
     base-devel git
 
     # network
-    ethtool iwd networkmanager openssh wireguard-tools wireless-regdb
+    ethtool networkmanager openssh wireguard-tools wireless-regdb
 
     # audio
     pipewire-alsa pipewire-pulse pipewire-jack lib32-pipewire-jack wireplumber sof-firmware
