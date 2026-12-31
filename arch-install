@@ -150,7 +150,8 @@ mkfs.fat -F 32 "$EFI_PART_PATH"
 mount --mkdir=0700 -t vfat -o uid=0,gid=0,fmask=0077,dmask=0077 "$EFI_PART_PATH" /mnt/efi
 
 # Install system base
-pacstrap -K /mnt base linux linux-firmware sbctl sudo
+# plymouth is needed here because the second script generates the boot image before installing the other packages
+pacstrap -K /mnt base linux linux-firmware plymouth sbctl sudo
 
 # Run second script in chroot
 cp -r chrooted /mnt/arch-install

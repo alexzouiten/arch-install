@@ -45,6 +45,8 @@ chmod 440 /etc/sudoers.d/wheel
 LUKS_PART_UUID=$(blkid -s UUID -o value "$LUKS_PART_PATH")
 # systemd.gpt_auto=0 because systemd would otherwise use any swap partition added to the disk, even unencrypted
 CMDLINE="rd.luks.name=$LUKS_PART_UUID=$LUKS_DEVICE_NAME root=$ROOT_PATH rootflags=rw,nodev,noatime systemd.gpt_auto=0"
+# Show plymouth's boot screen instead of the boot messages, which are displayed when pressing escape
+CMDLINE="$CMDLINE quiet splash"
 if [ "$USE_TPM" = true ]; then
     # Unlocking a disk changes PCR 15, so the TPM only releases the key if no disk was unlocked before
     # tpm2-device=auto is needed because setting options disables the automatic TPM unlocking
